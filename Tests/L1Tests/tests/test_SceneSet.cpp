@@ -421,10 +421,10 @@ public:
         (override));
     MOCK_METHOD(Core::hresult, Uninstall, (const string&, string&), (override));
     MOCK_METHOD(Core::hresult, ListPackages, (Exchange::IPackageInstaller::IPackageIterator*&), (override));
-    MOCK_METHOD(Core::hresult, Config, (const string&, Exchange::RuntimeConfig&), (override));
+    MOCK_METHOD(Core::hresult, Config, (const string&, string&), (override));
     MOCK_METHOD(Core::hresult, PackageState,
         (const string&, Exchange::IPackageInstaller::InstallState&), (override));
-    MOCK_METHOD(Core::hresult, GetConfigForPackage, (const string&, string&, string&, Exchange::RuntimeConfig&), (override));
+    MOCK_METHOD(Core::hresult, GetConfigForPackage, (const string&, string&, string&, string&), (override));
 };
 
 // Thread-local storage for the reference app id to be returned by the fake extractor
