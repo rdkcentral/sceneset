@@ -1,0 +1,26 @@
+name: main-workflow
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: [develop, main]
+    paths:
+      - "src/**"
+      - "Tests/**"
+      - "CMakeLists.txt"
+      - ".github/workflows/**"
+      - ".github/scripts/**"
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - "src/**"
+      - "Tests/**"
+      - "CMakeLists.txt"
+      - ".github/workflows/**"
+      - ".github/scripts/**"
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests-trigger.yml

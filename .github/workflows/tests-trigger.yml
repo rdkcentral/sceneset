@@ -1,0 +1,10 @@
+name: tests-trigger
+
+on:
+  workflow_call:
+
+jobs:
+  l0:
+    uses: ./.github/workflows/L0-tests.yml
+  l1:
+    uses: ./.github/workflows/L1-tests.yml

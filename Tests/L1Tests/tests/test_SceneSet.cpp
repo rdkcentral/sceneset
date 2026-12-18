@@ -3458,6 +3458,33 @@ TEST_F(SceneSetTest, LoadSystemConfigReturnsValuesWhenPresent) {
     std::filesystem::remove(configPath, ec);
 }
 
+TEST_F(SceneSetTest, LoadSystemConfigTrimsQuotesAndIgnoresCommentsAndMalformedLines) {
+    SceneSetApp app;
+    const auto configPath = MakeUniqueTempPath("sceneset_system_config_parser");
+    {
+        std::ofstream configFile(configPath);
+        configFile << "# comments are ignored" << std::endl;
+        configFile << "  defaultHomeApp = \"org.rdk.EPG\"  " << std::endl;
+        configFile << "defaultHomeAppIntent='{\"action\":\"launch\"}'" << std::endl;
+        configFile << "not-a-setting" << std::endl;
+        configFile << "=missing-key" << std::endl;
+    }
+
+    setenv("SCENESET_SYSTEM_CONFIG_FILE", configPath.c_str(), 1);
+
+    std::unordered_map<std::string, std::string> values;
+    ASSERT_TRUE(SceneSetAppTestPeer::LoadSystemConfig(app, values));
+    ASSERT_EQ(values.count("defaultHomeApp"), 1U);
+    EXPECT_EQ(values.at("defaultHomeApp"), "org.rdk.EPG");
+    ASSERT_EQ(values.count("defaultHomeAppIntent"), 1U);
+    EXPECT_EQ(values.at("defaultHomeAppIntent"), "{\"action\":\"launch\"}");
+    EXPECT_EQ(values.count("not-a-setting"), 0U);
+    EXPECT_EQ(values.count(""), 0U);
+
+    std::error_code ec;
+    std::filesystem::remove(configPath, ec);
+}
+
 TEST_F(SceneSetTest, LoadSystemConfigReturnsFalseWhenFileMissing) {
     SceneSetApp app;
 
