@@ -1,4 +1,4 @@
-name: SceneSet-L1-tests
+name: L1-tests
 permissions:
   contents: read
 
@@ -37,7 +37,7 @@ env:
   INTERFACES_REF: "2d88856b513caf9a1bfdbe222e6f023b8f504d9d"
 
 jobs:
-  SceneSet-L1-tests:
+  L1-tests:
     name: Build and run SceneSet unit tests
     runs-on: ubuntu-22.04
     strategy:
