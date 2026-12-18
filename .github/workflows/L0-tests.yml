@@ -9,7 +9,7 @@ permissions:
 jobs:
   sceneset-l0:
     name: SceneSet L0 tests
-    runs-on: comcast-ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - name: Check out source
         uses: actions/checkout@v4
