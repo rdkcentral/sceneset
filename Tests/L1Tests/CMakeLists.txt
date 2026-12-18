@@ -21,6 +21,7 @@ project(SceneSetL1Tests)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+enable_testing()
 
 # Find required packages
 find_package(GTest REQUIRED)
@@ -111,6 +112,10 @@ endif()
 
 # Install the binary
 install(TARGETS ${TEST_EXECUTABLE} DESTINATION bin)
+add_test(
+    NAME SceneSetL1TestsIN
+    COMMAND ${TEST_EXECUTABLE}
+)
 
 # L1 test executable for RESTART_HOMEAPP_ALWAYS compile-time path
 set(TEST_EXECUTABLE_RESTART_ALWAYS SceneSetL1TestsRestartAlwaysIN)
@@ -177,6 +182,10 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
 endif()
 
 install(TARGETS ${TEST_EXECUTABLE_RESTART_ALWAYS} DESTINATION bin)
+add_test(
+    NAME SceneSetL1TestsRestartAlwaysIN
+    COMMAND ${TEST_EXECUTABLE_RESTART_ALWAYS}
+)
 
 # L1 test executable for the first-boot marker strategy (ENABLE_FIRMWARE_CHANGE_DETECTION=0)
 set(TEST_EXECUTABLE_MARKER SceneSetL1TestsMarkerIN)
@@ -215,6 +224,8 @@ elseif(TARGET ralf-utils::libralf-static)
     target_link_libraries(${TEST_EXECUTABLE_MARKER} PRIVATE ralf-utils::libralf-static)
 elseif(TARGET libralf-static)
     target_link_libraries(${TEST_EXECUTABLE_MARKER} PRIVATE libralf-static)
+else()
+    message(FATAL_ERROR "libralf package found but no usable CMake target exported (expected ralf-utils::libralf, libralf, ralf-utils::libralf-static, or libralf-static)")
 endif()
 
 target_include_directories(${TEST_EXECUTABLE_MARKER}
@@ -227,3 +238,7 @@ target_include_directories(${TEST_EXECUTABLE_MARKER}
 )
 
 install(TARGETS ${TEST_EXECUTABLE_MARKER} DESTINATION bin)
+add_test(
+    NAME SceneSetL1TestsMarkerIN
+    COMMAND ${TEST_EXECUTABLE_MARKER}
+)

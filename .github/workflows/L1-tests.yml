@@ -1,0 +1,77 @@
+name: L1-tests
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  sceneset-l1:
+    name: SceneSet L1 coverage
+    runs-on: ubuntu-22.04
+    env:
+      LD_LIBRARY_PATH: ${{ github.workspace }}/install/usr/lib:${{ github.workspace }}/install/usr/lib/wpeframework/plugins
+    steps:
+      - name: Check out source before build and report generation
+        uses: actions/checkout@v4
+      - name: Install build and coverage dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config python3-pip lcov \
+            libglib2.0-dev libnm-dev libcurl4-openssl-dev libsystemd-dev \
+            libarchive-dev libxml2-dev libssl-dev liblz4-dev
+          python3 -m pip install --user jsonref
+      - name: Prepare Thunder and test dependencies
+        run: bash .github/scripts/prepare-test-dependencies.sh
+      - name: Configure L1 with coverage
+        run: >
+          cmake -G Ninja -S Tests/L1Tests -B build-l1
+          -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr"
+          -DCMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake"
+          -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_STANDARD=17
+      - name: Build L1 targets
+        run: cmake --build build-l1 --target SceneSetL1TestsIN SceneSetL1TestsRestartAlwaysIN SceneSetL1TestsMarkerIN --parallel
+      - name: Configure runtime linker path
+        run: |
+          messaging_lib="$(find "$GITHUB_WORKSPACE/install" -name 'libWPEFrameworkMessaging.so*' -print -quit)"
+          test -n "$messaging_lib"
+          echo "LD_LIBRARY_PATH=$(dirname "$messaging_lib"):$GITHUB_WORKSPACE/install/usr/lib:$GITHUB_WORKSPACE/install/usr/lib/wpeframework/plugins:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+      - name: Run all L1 tests through CTest
+        run: |
+          GTEST_OUTPUT="json:${GITHUB_WORKSPACE}/rdkL1TestResultsWithoutValgrind.json" \
+            ctest --test-dir build-l1 --output-on-failure --output-junit build-l1/ctest-results.xml
+      - name: Capture and filter coverage
+        run: |
+          lcov --capture --directory build-l1 --output-file coverage.info \
+            --rc branch_coverage=1 --ignore-errors inconsistent,corrupt,count \
+            --rc max_message_count=0
+          lcov --remove coverage.info '/usr/*' '*/Tests/*' '*/build/*' '*/install/*' \
+            '*/googletest/*' '*/Thunder/*' '*/ThunderInterfaces/*' '*/ThunderTools/*' \
+            '*/entservices-apis/*' '*/ralf-utils/*' --output-file filtered_coverage.info \
+            --rc branch_coverage=1 --ignore-errors inconsistent,corrupt,count \
+            --rc max_message_count=0
+          lcov --list filtered_coverage.info --rc branch_coverage=1 \
+            --ignore-errors inconsistent,corrupt,count --rc max_message_count=0
+      - name: Generate HTML heatmap
+        run: |
+          genhtml filtered_coverage.info --output-directory coverage \
+            --rc branch_coverage=1 --ignore-errors inconsistent,corrupt,count \
+            --rc max_message_count=0
+          test -f coverage/index.html
+          test -f coverage.info
+          test -f filtered_coverage.info
+          test -f rdkL1TestResultsWithoutValgrind.json
+      - name: Upload consolidated L1 artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-L1-sceneset
+          path: |
+            coverage/index.html
+            coverage/
+            coverage.info
+            filtered_coverage.info
+            rdkL1TestResultsWithoutValgrind.json
+            build-l1/ctest-results.xml
+          if-no-files-found: error

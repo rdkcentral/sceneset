@@ -1,0 +1,50 @@
+name: L0-tests
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  sceneset-l0:
+    name: SceneSet L0 tests
+    runs-on: ubuntu-22.04
+    env:
+      LD_LIBRARY_PATH: ${{ github.workspace }}/install/usr/lib:${{ github.workspace }}/install/usr/lib/wpeframework/plugins
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build pkg-config python3-pip \
+            libglib2.0-dev libnm-dev libcurl4-openssl-dev libsystemd-dev \
+            libarchive-dev libxml2-dev libssl-dev liblz4-dev
+          python3 -m pip install --user jsonref
+      - name: Prepare Thunder and test dependencies
+        run: bash .github/scripts/prepare-test-dependencies.sh
+      - name: Configure L0
+        run: >
+          cmake -G Ninja -S Tests/L1Tests -B build-l0
+          -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/install/usr"
+          -DCMAKE_MODULE_PATH="$GITHUB_WORKSPACE/install/tools/cmake"
+          -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_STANDARD=17
+      - name: Build L0 targets
+        run: cmake --build build-l0 --target SceneSetL1TestsIN SceneSetL1TestsRestartAlwaysIN SceneSetL1TestsMarkerIN --parallel
+      - name: Configure runtime linker path
+        run: |
+          messaging_lib="$(find "$GITHUB_WORKSPACE/install" -name 'libWPEFrameworkMessaging.so*' -print -quit)"
+          test -n "$messaging_lib"
+          echo "LD_LIBRARY_PATH=$(dirname "$messaging_lib"):$GITHUB_WORKSPACE/install/usr/lib:$GITHUB_WORKSPACE/install/usr/lib/wpeframework/plugins:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+      - name: Run L0 tests through CTest
+        run: ctest --test-dir build-l0 --output-on-failure --output-junit build-l0/ctest-results.xml
+      - name: Upload L0 results
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: artifacts-L0-sceneset
+          path: |
+            build-l0/ctest-results.xml
+            build-l0/*.xml
+          if-no-files-found: error
