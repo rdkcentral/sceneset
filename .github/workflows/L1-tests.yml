@@ -10,6 +10,8 @@ jobs:
   sceneset-l1:
     name: SceneSet L1 coverage
     runs-on: ubuntu-22.04
+    env:
+      LD_LIBRARY_PATH: ${{ github.workspace }}/install/usr/lib:${{ github.workspace }}/install/usr/lib/wpeframework/plugins
     steps:
       - name: Check out source before build and report generation
         uses: actions/checkout@v4
