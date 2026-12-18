@@ -32,6 +32,11 @@ jobs:
           -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_STANDARD=17
       - name: Build L1 targets
         run: cmake --build build-l1 --target SceneSetL1TestsIN SceneSetL1TestsRestartAlwaysIN SceneSetL1TestsMarkerIN --parallel
+      - name: Configure runtime linker path
+        run: |
+          messaging_lib="$(find "$GITHUB_WORKSPACE/install" -name 'libWPEFrameworkMessaging.so*' -print -quit)"
+          test -n "$messaging_lib"
+          echo "LD_LIBRARY_PATH=$(dirname "$messaging_lib"):$GITHUB_WORKSPACE/install/usr/lib:$GITHUB_WORKSPACE/install/usr/lib/wpeframework/plugins:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
       - name: Run all L1 tests through CTest
         run: |
           GTEST_OUTPUT="json:${GITHUB_WORKSPACE}/rdkL1TestResultsWithoutValgrind.json" \
